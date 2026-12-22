@@ -47,7 +47,13 @@ p:last-child{margin-bottom:0}
 .option[aria-pressed=true] .mark{background:#08775f;border-color:#08775f}
 .option[aria-pressed=true] .mark:after{content:"✓";font-size:.92rem;font-weight:700}
 .option[aria-pressed=false]:hover{border-color:#72af9e}
+.selection-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:#e6f5ee;border:1px solid #bbd8cd;margin:0 0 12px}
+.selection-count{font-weight:750;color:var(--dark);font-size:.95rem;font-variant-numeric:tabular-nums}
+.selection-note{color:var(--muted);font-size:.84rem}
 .status{margin-top:11px;min-height:1.45em;font-size:.91rem;color:var(--muted)}
+.status.limit{color:#8a5526;font-weight:650}
+.exclusive-option{font-size:.79rem;color:var(--muted);display:block;margin-top:5px}
+.option[aria-pressed=false].at-limit{background:#f6faf8;color:#4d6763;border-color:#d8e6df}
 .result-stack{display:grid;gap:16px;margin-top:20px}
 .section{background:linear-gradient(135deg,#ffffffec,#effbf6);border:1px solid #c7dfd2;border-radius:19px;padding:clamp(17px,3vw,24px)}
 .section-gold{border:1px solid transparent;background:linear-gradient(132deg,#ffffff 8%,#f2fcf9 52%,#def5ee 100%) padding-box,linear-gradient(135deg,#d4bd96 0%,#fcf5e8 26%,#ae9162 47%,#fff8ed 66%,#c6af8a 100%) border-box;box-shadow:0 5px 22px #126f5d16}
@@ -72,6 +78,12 @@ footer{text-align:center;color:#47726a;font-size:.85rem;padding:0 16px 26px}
 .offer{background:radial-gradient(ellipse at 98% 0%,#128778 0,transparent 65%),linear-gradient(132deg,#123747,#006153);color:#f8fffc;border:1px solid #cbb18b;box-shadow:0 10px 30px #07594d26;padding:clamp(19px,4vw,28px);border-radius:20px}
 .offer .section-heading{color:#f8fffc;font-size:clamp(1.28rem,3.5vw,1.6rem)}
 .offer p{color:#edfffa}
+.offer .offer-lead{font-size:1.04rem;font-weight:600;color:#fff9eb}
+.offer .offer-list{margin:14px 0 18px;padding-left:21px;color:#edfffa}
+.offer .offer-list li{padding-left:3px;margin:8px 0}
+.offer .offer-author{color:#ddf4ec;border-top:1px solid #c9e7db44;padding-top:13px;margin-top:16px;font-size:.92rem}
+.offer .btn-gold{min-height:52px}
+.offer a.btn-gold{text-decoration:none;display:flex}
 .offer .offer-price{font-weight:750;font-size:1.5rem;line-height:1.2;margin:18px 0 4px;color:#fff6e5}
 .offer .offer-format{color:#e0f8ef}
 .offer .offer-contact{color:#d7f1e8;font-size:.92rem;margin-top:16px}
@@ -413,8 +425,9 @@ function showIntro(){
  put(root,'div','eyebrow','✦  Авторский тест для саморефлексии');
  put(root,'h1','','Что со мной сейчас происходит и на что я могу опереться?');
  put(root,'p','intro','Посмотрите, какие опоры уже есть в вашей жизни, чего вам сейчас не хватает и какая поддержка может сделать жизнь немного легче.');
+ put(root,'p','small','Я Антонина Грищенко, астролог и автор проекта «Астроскальпель». Помогаю разобраться в текущем периоде жизни и понять, какие шаги вам подходят. Этот тест — самостоятельный способ прислушаться к себе, без расчёта натальной карты.');
  const meta=put(root,'div','meta');['15 вопросов','Около 5–7 минут','Бесплатно'].forEach(s=>put(meta,'span','',s));
- put(root,'p','','Здесь нет правильных и неправильных ответов. Иногда к вопросу подходят сразу два варианта. Если ни один вариант не про вас, вопрос можно пропустить.');
+ put(root,'p','','Здесь нет правильных и неправильных ответов. В некоторых вопросах можно выбрать до двух вариантов — оба будут учтены. Если ни один вариант не про вас, вопрос можно пропустить.');
  put(root,'p','small','Ответы остаются в вашем браузере. Тест не является психологической диагностикой.');
  const has=state.answers.some(a=>a!==null);
  button(root,has?'Продолжить тест':'Пройти тест','btn-primary full',()=>start(!has));
@@ -426,14 +439,48 @@ function showQuestion(){
  const track=put(root,'div','track');track.setAttribute('role','progressbar');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','15');track.setAttribute('aria-valuenow',String(i+1));put(track,'div','fill').style.width=((i+1)/15*100)+'%';
  put(root,'h2','prompt',q.q);
  put(root,'p','hint',q.multi?'Отметьте то, что вам подходит. Одного ответа достаточно.':'Отметьте наиболее подходящий ответ.');
+ const max=q.multi?2:1;
+ const selection=put(root,'div','selection-bar');
+ const count=put(selection,'span','selection-count','');
+ count.setAttribute('role','status');count.setAttribute('aria-live','polite');count.setAttribute('aria-atomic','true');
+ const countNote=put(selection,'span','selection-note','');
  const options=put(root,'div','answers'+(q.multi?' multi':''));const bs=[];
- const status=el('div','status','');status.setAttribute('role','status');
+ const status=el('div','status','');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  let next;
- function refresh(){const a=state.answers[i]||[];bs.forEach((b,j)=>b.setAttribute('aria-pressed',String(a.includes(j))));next.disabled=a.length===0;status.textContent=q.multi?(a.length===2?'Выбрано два варианта. Можно снять любой из них.':'') : '';save();}
- q.a.forEach((v,j)=>{const b=put(options,'button','option');b.type='button';b.setAttribute('aria-pressed',String(selected.includes(j)));put(b,'span','mark').setAttribute('aria-hidden','true');put(b,'span','',v);bs.push(b);b.addEventListener('click',()=>{
- let a=[...(state.answers[i]||[])];if(a.includes(j)){a=a.filter(n=>n!==j);}else if(!q.multi||q.exclusive?.includes(j)){a=[j];}else{a=a.filter(n=>!q.exclusive?.includes(n));if(a.length===2){status.textContent='Чтобы выбрать другой вариант, снимите один из отмеченных.';return;}a.push(j);}
- state.answers[i]=a.length?a:null;refresh();
- });});
+ function refresh(){
+   const a=state.answers[i]||[];
+   bs.forEach((b,j)=>{
+     const chosen=a.includes(j);
+     b.setAttribute('aria-pressed',String(chosen));
+     b.classList.toggle('at-limit',q.multi&&a.length===max&&!chosen);
+   });
+   next.disabled=a.length===0;
+   count.textContent='Выбрано '+a.length+' из '+max;
+   countNote.textContent=a.length===0?'Отметьте подходящий ответ':a.length===max?'Доступный максимум выбран':a.some(n=>q.exclusive?.includes(n))?'Этот вариант выбирается отдельно':'Можно выбрать ещё один';
+   status.classList.remove('limit');
+   status.textContent=a.length===0?'':a.length===2?'Оба ответа сохранены и будут учтены в результате.':a.some(n=>q.exclusive?.includes(n))?'Ответ сохранён. Этот вариант выбирается отдельно.':'Ответ сохранён и будет учтён в результате.';
+   save();
+ }
+ function reject(message){status.textContent=message;status.classList.add('limit');}
+ q.a.forEach((v,j)=>{
+   const b=put(options,'button','option');b.type='button';b.setAttribute('aria-pressed',String(selected.includes(j)));
+   put(b,'span','mark').setAttribute('aria-hidden','true');
+   const optionText=put(b,'span','',v);
+   if(q.exclusive?.includes(j))put(optionText,'span','exclusive-option','Этот вариант выбирается отдельно');
+   bs.push(b);
+   b.addEventListener('click',()=>{
+     let a=[...(state.answers[i]||[])];
+     if(a.includes(j)){a=a.filter(n=>n!==j);}
+     else if(!q.multi){a=[j];}
+     else{
+       if(a.length>=max){reject('Уже выбрано 2 из 2. Третий ответ не добавлен. Чтобы изменить выбор, снимите одну из галочек.');return;}
+       if(q.exclusive?.includes(j)&&a.length){reject('Этот вариант выбирается отдельно. Сначала снимите текущую отметку.');return;}
+       if(a.some(n=>q.exclusive?.includes(n))){reject('Сначала снимите отметку с отдельного варианта, затем выберите другие ответы.');return;}
+       a.push(j);
+     }
+     state.answers[i]=a.length?a:null;refresh();
+   });
+ });
  root.append(status);
  const actions=put(root,'div','actions');
  button(actions,i===0?'На главную':'Назад','',()=>{if(i===0)state.page='intro';else state.step--;render();});
@@ -447,13 +494,26 @@ function section(parent,title,gold=false){const x=put(parent,'section','section'
 function details(parent,title){const x=put(parent,'details','');put(x,'summary','',title);return x;}
 
 const ORDER_MESSAGE='Антонина, здравствуйте! Хочу заказать индивидуальный календарный астрологический прогноз на 2027 год за 2 000 ₽ в формате PDF. Подскажите, пожалуйста, как оформить заказ.';
+const ORDER_CONTACT=null; // Подтверждённая автором публичная ссылка для заказа.
 function annualOffer(parent){
  const offer=put(parent,'section','offer');
- put(offer,'h2','section-heading','Хотите узнать, на что можно опираться в 2027 году?');
- put(offer,'p','','Если вам хочется понять не только своё состояние сейчас, но и на что можно опираться в предстоящем году, астролог Антонина Грищенко подготовит для вас индивидуальный календарный астрологический прогноз на 2027 год: основные темы года, важные периоды, возможности и рекомендации. Это символический взгляд на предстоящий год, а не гарантия событий.');
+ const need=state.answers[13]?.[0];
+ const leads=[
+   'Если сейчас больше всего хочется отдохнуть, как выстроить планы на год так, чтобы в них осталось место для себя?',
+   'Если сейчас особенно нужна помощь с повседневными делами, на какие изменения и приоритеты стоит обратить внимание в новом году?',
+   'Если вам важна финансовая стабильность, какие темы работы и ресурсов стоит учитывать, планируя новый год?',
+   'Если сейчас не хватает ясности, какие направления и периоды года можно рассмотреть, чтобы наметить следующие шаги?',
+   'Если хочется наконец заняться тем, что интересно именно вам, как найти для этого место среди планов на 2027 год?'
+ ];
+ put(offer,'h2','section-heading','Вы знаете, на что опереться сейчас. А что ждёт вас в 2027 году?');
+ put(offer,'p','offer-lead',leads[need]||'Что из того, что вы увидели в своём результате, хочется сохранить или изменить в новом году?');
+ put(offer,'p','','Тест помог посмотреть на ваше настоящее. Индивидуальный астрологический прогноз — возможность посмотреть на предстоящий год через вашу натальную карту и получить ориентиры для собственных решений.');
+ const benefits=put(offer,'ul','offer-list');
+ ['Какие темы года могут стать для вас особенно важными.','На какие периоды обратить внимание при планировании дел, новых начинаний и отдыха.','Какие возможности и ограничения стоит учитывать, чтобы выбирать собственный темп.','Практические рекомендации на год — с учётом вашей индивидуальной карты.'].forEach(t=>put(benefits,'li','',t));
+ put(offer,'p','offer-author','Я, Антонина Грищенко, подготовлю персональный календарный прогноз по вашим данным рождения. Это астрологическая интерпретация для размышлений и планирования, а не гарантия событий.');
  put(offer,'p','offer-price','2 000 ₽');
- put(offer,'p','offer-format','Готовый PDF-файл, без голосового разбора.');
- put(offer,'p','offer-contact','Для заказа скопируйте сообщение и отправьте Антонине в том канале, где вы с ней общаетесь. Ссылка на оплату не предоставлена; тест не собирает платёжные данные.');
+ put(offer,'p','offer-format','Весь 2027 год · Индивидуальный PDF · Без голосового разбора');
+ put(offer,'p','offer-contact',ORDER_CONTACT?'Напишите мне, чтобы уточнить детали и оформить заказ.':'Для заказа скопируйте готовое сообщение и отправьте мне в том канале, через который вы получили этот тест.');
  const status=el('p','order-status','');status.setAttribute('role','status');
  let field=null;
  function showManual(copied){
@@ -461,7 +521,11 @@ function annualOffer(parent){
    status.textContent=copied?'Сообщение скопировано. Отправьте его Антонине.':'Не удалось скопировать автоматически. Выделите текст ниже и скопируйте вручную.';
    if(!copied){field.focus();field.select();}
  }
- button(offer,'Скопировать сообщение для заказа','btn-gold',async()=>{
+ if(ORDER_CONTACT){
+   const link=put(offer,'a','btn btn-gold','Заказать прогноз за 2 000 ₽');
+   link.href=ORDER_CONTACT;link.target='_blank';link.rel='noopener noreferrer';
+ }
+ button(offer,ORDER_CONTACT?'Скопировать текст сообщения':'Хочу прогноз на 2027 — скопировать сообщение',ORDER_CONTACT?'btn-plain full':'btn-gold',async()=>{
    try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(ORDER_MESSAGE);showManual(true);return;}}catch{}
    // Ручное копирование доступно даже при запрете доступа к буферу обмена.
    showManual(false);
