@@ -81,6 +81,17 @@ footer{text-align:center;color:#47726a;font-size:.85rem;padding:0 16px 26px}
 .offer .offer-lead{font-size:1.04rem;font-weight:600;color:#fff9eb}
 .offer .offer-list{margin:14px 0 18px;padding-left:21px;color:#edfffa}
 .offer .offer-list li{padding-left:3px;margin:8px 0}
+.offer .offer-personal{font-weight:650;color:#fff6e5}
+.offer .forecast-sample{margin:20px 0 19px;padding-top:19px;border-top:1px solid #e5d0ad66}
+.offer .forecast-sample-title{font-size:clamp(1.17rem,3.5vw,1.42rem);line-height:1.3;color:#fff6e5;margin:0 0 9px;font-weight:750}
+.offer .forecast-sample-intro{margin:0 0 14px}
+.offer .forecast-period{padding:15px 16px;margin:10px 0;border:1px solid #e5d0ad;border-radius:15px;background:#faf4e8;box-shadow:0 3px 12px #062e2826}
+.offer .forecast-period-date{margin:0 0 10px;font-size:1.12rem;font-weight:750;line-height:1.3;color:#075b4b}
+.offer .forecast-period-text{margin:0 0 9px;line-height:1.55;font-size:.96rem;color:#27443e}
+.offer .forecast-period-text:last-child{margin-bottom:0}
+.offer .forecast-period-text strong{color:#075b4b;font-weight:750}
+.offer .forecast-sample-end{margin:15px 0 8px;font-weight:600;color:#fff6e5}
+.offer .forecast-sample-note{font-size:.84rem;line-height:1.45;color:#d7f1e8;margin:0 0 15px}
 .offer .offer-author{color:#ddf4ec;border-top:1px solid #c9e7db44;padding-top:13px;margin-top:16px;font-size:.92rem}
 .offer .btn-gold{min-height:52px}
 .offer a.btn-gold{text-decoration:none;display:flex}
@@ -617,13 +628,12 @@ function showIntro(){
  introBenefit(list,'Понимание того, чего вам сейчас не хватает,','чтобы решить, за что взяться в первую очередь: например, выспаться, попросить помощи или разобраться с одним вопросом, который давно не даёт покоя.');
  introBenefit(list,'Подсказки, на что вы уже можете опереться,','чтобы не пытаться справляться со всем в одиночку или начинать с нуля. Например, вспомнить, кто может вас выручить или какие ваши умения уже приносили вам деньги.');
  introBenefit(list,'Рекомендации и одно небольшое задание по вашим ответам,','чтобы уже сегодня попробовать что-то изменить. Например, решить, какое дело можно отложить, о чём попросить близких или с чего начать решение давно отложенного вопроса.');
- put(root,'p','intro-author','Я Антонина Грищенко, астролог и автор проекта «Астроскальпель». Создала этот тест, чтобы помочь вам разобраться в своём настоящем. Без расчёта натальной карты.');
  const has=state.answers.some(a=>a!==null);
  button(root,has?'Продолжить тест':'Пройти тест бесплатно','btn-primary full',()=>start(!has));
  if(has)button(root,'Начать заново','btn-plain full',()=>start(true));
  const info=put(root,'div','intro-details');
  put(info,'p','','Можно выбрать до двух ответов или пропустить вопрос. Некоторые ответы отмечены отдельно — их нельзя совмещать с другими. Результат появится сразу, ничего подсчитывать не нужно.');
- put(info,'p','','Ответы остаются в вашем браузере. Тест не является психологической диагностикой.');
+ put(info,'p','','Ответы остаются в вашем браузере. Расчёт натальной карты не требуется. Тест не является психологической диагностикой.');
 }
 function showQuestion(){
  const i=state.step,q=T.Q[i],selected=state.answers[i]||[];
@@ -701,11 +711,12 @@ function annualOffer(parent){
    'Не знаете, куда двигаться дальше? Какие направления стоит рассмотреть в новом году?',
    'Хочется заняться любимым делом? Какие периоды года стоит учесть в своих планах?'
  ];
- put(offer,'h2','section-heading','А что дальше? Ваш 2027 год');
+ put(offer,'h2','section-heading','Ваш индивидуальный астрологический прогноз на 2027 год');
  const topics=['отдых','помощь в повседневных делах','финансовая стабильность','ясность дальнейших шагов','время для любимого дела'];
  const lead=needs.length===2?'Сейчас для вас важны '+needs.map(n=>topics[n]).join(' и ')+'. На что обратить внимание в новом году?':leads[needs[0]]||'Хотите понять, на что обратить внимание в новом году?';
  put(offer,'p','offer-lead',lead);
- put(offer,'p','','Я составлю вам прогноз на 2027 год по дате, времени и месту рождения, чтобы вы могли использовать его при планировании своих дел на протяжении всего года.');
+ put(offer,'p','','В своём прогнозе вы получите конкретные даты, возможные события и рекомендации, как выйти в плюс.');
+ put(offer,'p','offer-personal','Прогноз составляется по вашей дате, времени и месту рождения, а не по знаку зодиака.');
  const benefits=put(offer,'ul','offer-list');
  [
    ['Главные темы и возможности года.','Чтобы при планировании года решить, каким делам уделить больше внимания, а какие пока можно отложить.'],
@@ -714,8 +725,26 @@ function annualOffer(parent){
    ['Рекомендации на непростые периоды.','Чтобы заранее обдумать, какие дела можно перенести, что обсудить с близкими и какие решения лучше принимать без спешки.']
  ].forEach(([title,description])=>{const li=put(benefits,'li','');put(li,'strong','',title);li.append(document.createTextNode(' '+description));});
  put(offer,'p','offer-use','К прогнозу можно возвращаться в течение года, когда меняются планы или предстоит важное решение. Используйте его как дополнительный ориентир наряду с реальными обстоятельствами вашей жизни.');
+ const sample=put(offer,'section','forecast-sample');
+ put(sample,'h3','forecast-sample-title','Что вы получите в своём прогнозе?');
+ put(sample,'p','forecast-sample-intro','Покажу небольшой фрагмент индивидуального прогноза на 2027 год.');
+ const samplePeriods=[
+   ['6–23 февраля','Новые знакомства, предложения о сотрудничестве, желание начать новое дело или по-другому представить свои услуги.','Рассказывайте о том, что умеете, знакомьтесь с людьми, пробуйте новые форматы работы. Обсуждайте условия сотрудничества, чтобы потом не работать за те деньги, которые вас не устраивают.'],
+   ['1–28 мая','Дополнительные возможности для заработка, новые направления работы, желание чему-то научиться.','Прежде чем покупать очередное обучение, посмотрите, какие знания у вас уже есть и на чём вы можете зарабатывать прямо сейчас.'],
+   ['3–20 июня','Увеличение количества рабочих задач, новые предложения, повышенная нагрузка в семье.','Не хватайтесь за всё подряд. Выбирайте те предложения, которые вам действительно выгодны, оставляя себе время на отдых. Не обещайте больше, чем можете сделать.']
+ ];
+ samplePeriods.forEach(([date,events,advice])=>{
+   const card=put(sample,'article','forecast-period');
+   put(card,'h4','forecast-period-date',date);
+   const event=put(card,'p','forecast-period-text');
+   put(event,'strong','','Возможные события: ');event.append(document.createTextNode(events));
+   const plus=put(card,'p','forecast-period-text');
+   put(plus,'strong','','Как выйти в плюс: ');plus.append(document.createTextNode(advice));
+ });
+ put(sample,'p','forecast-sample-end','И это только небольшой фрагмент. В своём индивидуальном прогнозе вы получите такие подсказки на весь 2027 год.');
+ put(sample,'p','forecast-sample-note','Пример составлен на основе реального индивидуального прогноза, без личных данных. У каждого человека свои даты и возможные события. Прогноз не гарантирует их наступление.');
  put(offer,'p','offer-price','2 000 ₽');
- put(offer,'p','offer-format','Весь 2027 год · Формат PDF');
+ put(offer,'p','offer-format','Индивидуальный прогноз на весь 2027 год · Формат PDF');
  put(offer,'p','offer-contact','Хотите заказать прогноз? Напишите мне в удобном для вас мессенджере.');
  const status=el('p','order-status','');status.setAttribute('role','status');
  let field=null;
